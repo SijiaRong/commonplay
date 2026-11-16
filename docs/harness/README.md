@@ -1,0 +1,14 @@
+# Commonplay 测试与问题记录
+
+用户场景是主要验收入口，内部渲染检查只作为补充。脚本使用本机 Chrome，可指定本地或测试服地址。
+
+## 测试覆盖
+
+| 功能 | 用户场景 | 补充检查 | 状态 |
+|---|---|---|---|
+| 正式游戏清晰度 | [高清补载与画面偏好](auto/visual_quality/clarity_auto.md) | [GPU 上传与分辨率策略](auto/visual_quality/unit/rendering_pipeline_auto.md) | 自动化覆盖；实际显示设备的主观确认待完成 |
+
+- [脚本入口](tools/README.md)
+- [待确认的问题](known_issues/README.md)
+
+本轮未把用户报告的视觉问题标成“人工确认已解决”。请在目标显示器和浏览器上核对角色与赛道细节。

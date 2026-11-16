@@ -32,8 +32,9 @@ const VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position =
 // Toward the corners the bokeh discs are clipped into cat's eyes (optical vignetting), as on a fast lens.
 // Taps read a mip level matched to their spacing and the spiral is rotated per pixel, so even a wide blur
 // with few taps comes out as smooth bokeh rather than stacked copies of the sharp image.
-// Lowest dynamic-resolution scale (of the quality's pixel ratio).
-const RES_MIN = 0.65;
+// Performance mode may trade pixel density for frames. Clarity mode instead
+// preserves at least the original desktop DPR cap of 1.5; native holds DPR 2.
+const PERFORMANCE_RES_MIN = 0.5;
 const DOF_FRAG = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
@@ -195,6 +196,7 @@ export class Scene3D {
     // scales down. Desktop starts at up to DPR 2; touch retains its lighter cap.
     this.maxQuality = QUALITY[quality] ? quality : 'medium';
     this.presentationCap = QUALITY[this.maxQuality].pixelRatio;
+    this.renderPriority = 'clarity';
     this.resScale = 1;
     this.upscaler = new SpatialUpscaler();
     this.time = 0;
@@ -301,12 +303,15 @@ export class Scene3D {
   }
 
   getRenderSize() {
-    const ratio = Math.min(window.devicePixelRatio || 1, this.Q.pixelRatio) * this.resScale;
+    // Effect presets and image resolution are independent. Previously a preset
+    // downgrade multiplied another DPR reduction into dynamic scaling.
+    const ratio = Math.min(window.devicePixelRatio || 1, this.presentationCap) * this.resScale;
     return new THREE.Vector2(Math.max(1, Math.floor(this.canvas.clientWidth * ratio)),
       Math.max(1, Math.floor(this.canvas.clientHeight * ratio)));
   }
 
   resize() {
+    this.resScale = Math.max(this.getMinResScale(), this.resScale);
     const w = Math.max(1, this.canvas.clientWidth), h = Math.max(1, this.canvas.clientHeight);
     // Re-read DPR on resize, including moves between monitors with different scaling.
     const ratio = Math.min(window.devicePixelRatio || 1, this.presentationCap);
@@ -330,6 +335,23 @@ export class Scene3D {
     this.dofMat.uniforms.uAspect.value = W / H;
     this.gradeMat.uniforms.uRes.value.set(W, H);
     this.upscaler.resize(W, H, W < this.canvas.width || H < this.canvas.height);
+  }
+
+  getMinResScale() {
+    if (this.renderPriority === 'native') return 1;
+    if (this.renderPriority === 'performance') return PERFORMANCE_RES_MIN;
+    const dpr = window.devicePixelRatio || 1;
+    return Math.min(1, Math.min(dpr, 1.5) / Math.min(dpr, this.presentationCap));
+  }
+
+  setRenderPriority(value) {
+    this.renderPriority = ['clarity', 'performance', 'native'].includes(value) ? value : 'clarity';
+    this.resScale = 1;
+    this.upscaler.enhanced = true;
+    this.resize();
+    this.frameTimes.length = 0;
+    this.lastResChange = performance.now();
+    this.upWait = 4000;
   }
 
   // Keeps the shadow frustum centered on what the camera looks at, snapped to texels to avoid shimmer.
@@ -482,7 +504,8 @@ export class Scene3D {
   }
 
   // Dynamic resolution: when frames run long (a heavy view, a warm phone throttling its GPU), render fewer pixels,
-  // and creep back up once there is headroom. Only at the lowest scale does auto quality drop a whole level.
+  // and creep back up once there is headroom. Clarity reduces effects first;
+  // performance explicitly permits a lower-resolution image first.
   trackPerf(dt) {
     if (!this.adaptive || dt <= 0 || !Number.isFinite(dt) || document.hidden) return;
     const ft = this.frameTimes;
@@ -497,20 +520,22 @@ export class Scene3D {
     for (let i = 0; i < count; i++) sum += sorted[i];
     const avg = sum / count;
     const B = this.frameBudget;
+    const minScale = this.getMinResScale();
     if (avg <= B * 1.33) this.slowStrikes = 0;
     if (avg > B * 1.05) {
-      if (this.resScale > RES_MIN + 0.01) {
-        this.setResScale(Math.max(RES_MIN, this.resScale * 0.87));
+      const resolutionFirst = this.renderPriority === 'performance' || !this.autoQuality || this.quality === 'low';
+      if (resolutionFirst && this.resScale > minScale + 0.001) {
+        this.setResScale(Math.max(minScale, this.resScale * 0.87));
         this.upWait = Math.min(30000, this.upWait * 2);
-      } else if (this.autoQuality && this.quality !== 'low' && now - this.lastDowngrade > 4000) {
+      } else if (this.autoQuality && this.quality !== 'low') {
+        if (now - this.lastDowngrade <= 4000) return;
         const next = this.quality === 'high' ? 'medium' : 'low';
         this.lastDowngrade = now;
-        this.resScale = 0.87;
         this.setQuality(next);
         this.lastResChange = now;
         ft.length = 0;
         if (this.onQualityChange) this.onQualityChange(next);
-      } else if ((this.quality === 'low' || !this.autoQuality) && this.upscaler.target && this.upscaler.enhanced && avg > B * 1.15) {
+      } else if (this.renderPriority === 'performance' && this.upscaler.target && this.upscaler.enhanced && avg > B * 1.15) {
         // On very slow devices the full-size reconstruction can itself be
         // significant. Prefer the cheaper bilinear pass before giving up frames.
         this.upscaler.enhanced = false;
@@ -531,11 +556,8 @@ export class Scene3D {
       this.upWait = Math.max(4000, this.upWait / 2);
     } else if (avg <= B * 1.02 && this.resScale === 1 && this.autoQuality && this.Q.pixelRatio < QUALITY[this.maxQuality].pixelRatio &&
         now - Math.max(this.lastDowngrade, this.lastResChange) > 20000) {
-      // Probe the next preset slowly, keeping almost the same scene pixel
-      // count. A lighter later stage can eventually return to native desktop 4K.
+      // Probe effects slowly without changing image density.
       const next = this.quality === 'low' ? 'medium' : 'high';
-      const dpr = window.devicePixelRatio || 1;
-      this.resScale = Math.max(RES_MIN, Math.min(dpr, this.Q.pixelRatio) / Math.min(dpr, QUALITY[next].pixelRatio));
       this.lastDowngrade = this.lastResChange = now;
       this.upscaler.enhanced = true;
       this.setQuality(next);
@@ -556,7 +578,7 @@ export class Scene3D {
   }
 
   setResScale(k) {
-    this.resScale = Math.max(RES_MIN, Math.min(1, k));
+    this.resScale = Math.max(this.getMinResScale(), Math.min(1, Number.isFinite(k) ? k : 1));
     this.resize();
     this.lastResChange = performance.now();
     this.frameTimes.length = 0;

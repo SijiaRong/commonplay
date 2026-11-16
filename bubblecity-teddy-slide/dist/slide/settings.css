@@ -18,3 +18,4 @@
 }
 
 #appearance input[type=checkbox]{width:1.2em;height:1.2em;margin:0}
+#appearance select{width:100%;box-sizing:border-box;margin:6px 0;padding:7px 9px;border:1px solid #bcb8a1;border-radius:8px;background:#fffdf6;color:inherit;font:inherit}

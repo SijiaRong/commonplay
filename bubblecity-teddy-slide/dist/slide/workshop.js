@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {afterReady} from './progressive-assets.js';
+import {afterReady, replaceTexturePixels} from './progressive-assets.js';
 
 // Keep the same six approved views; refine their pixels after the first frame.
 export async function loadWorkshop(scene) {
@@ -19,8 +19,7 @@ export async function loadWorkshop(scene) {
   scene.environment = room;
   afterReady(async () => {
     const full = await loader.loadAsync(names.map(face => new URL('./room/' + face + '.jpg', import.meta.url).href));
-    room.images = full.images;
-    room.needsUpdate = true;
+    replaceTexturePixels(room, full.images);
     full.dispose();
   });
 }

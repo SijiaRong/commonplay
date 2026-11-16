@@ -1,4 +1,4 @@
-import {afterReady} from '../../../slide/progressive-assets.js';
+import {afterReady, replaceTexturePixels} from '../../../slide/progressive-assets.js';
 import {makeBeaconBase,makeBeaconLens,beaconColors} from '../../../slide/harbor-lights.js';
 import {createBubbleportMaterials} from '../../../vendor/bubbleport-materials.mjs';
 import {makePeachAcrylic} from './acrylic.js';
@@ -29,8 +29,7 @@ async function loadSurface(loader, name, lite, anisotropy) {
     texture.anisotropy = anisotropy;
     surfaceUpgrades.push(async () => {
       const full = await loader.loadAsync(new URL('../../../slide/surfaces/' + name + '/' + layer + (lite ? '-512' : '') + '.' + extension, import.meta.url).href);
-      texture.image = full.image;
-      texture.needsUpdate = true;
+      replaceTexturePixels(texture, full.image);
       full.dispose();
     });
     return [slot, texture];
@@ -80,6 +79,11 @@ export function getMaterials(quality = 'high', renderer, {lite = false} = {}) {
     micro('metal-brush-microstructure').then(map => {
       map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(1,2);
       brass.roughnessMap = brass.bumpMap = map;
+      surfaceUpgrades.push(async () => {
+        const full = await loader.loadAsync(new URL('../../../slide/surfaces/metal-brush-microstructure.png', import.meta.url).href);
+        replaceTexturePixels(map, full.image);
+        full.dispose();
+      });
     })
   ]).then(()=>{
     enableSurfaceUpgrades();

@@ -1,8 +1,18 @@
-import {TextureLoader} from 'three';
+import {TextureLoader, TextureSource} from 'three';
 
 const images = new Map();
 const jobs = [];
 let running = false;
+
+// WebGL 2 textures use immutable GPU storage. Changing only image/needsUpdate
+// leaves the preview-sized allocation in place and rejects the larger upload.
+// Keep the Texture identity shared by material clones, but retire its GPU
+// allocation and give the replacement pixels a fresh source/cache identity.
+export function replaceTexturePixels(texture, image) {
+  texture.dispose();
+  texture.source = new TextureSource(image);
+  texture.needsUpdate = true;
+}
 
 // All refinement starts after the first playable frame, never during its download.
 export function afterReady(job) {
@@ -40,7 +50,7 @@ export function upgradeModelTextures(root, modelURL) {
             return image;
           }).catch(error => { images.delete(url); throw error; }));
           const image = await images.get(url);
-          if (!disposed) { texture.image = image; texture.needsUpdate = true; }
+          if (!disposed) replaceTexturePixels(texture, image);
         });
       }
     }
