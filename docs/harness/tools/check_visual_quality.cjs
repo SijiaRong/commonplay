@@ -60,6 +60,9 @@ function observeUploads(){
     const autoMeter=await page.locator('#render-meter').textContent();
     const sceneSize=autoMeter.match(/fps · (\d+)×(\d+)/);
     assert(sceneSize&&Number(sceneSize[1])>=2880&&Number(sceneSize[2])>=1620,'default clarity must retain original Retina density: '+autoMeter);
+    const firstAudit=await page.evaluate(()=>({overflows:window.__textureAudit.overflows,
+      full:window.__textureAudit.uploads.filter(u=>/startup\/full\/|ivory-enamel\/basecolor.jpg/.test(u.url))}));
+    assert.deepEqual(firstAudit.overflows,[],'first-load GPU storage must fit every upload');
     async function select(mode){
       await page.locator('#open-settings').click();
       await page.locator('#render-priority').selectOption(mode);
@@ -82,6 +85,6 @@ function observeUploads(){
     assert.deepEqual(audit.overflows,[],'GPU storage must fit every upload');
     assert.deepEqual(gpuWarnings,[],'no rejected high-resolution uploads');
     assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({result:'PASS',startedBeforeFull,autoMeter,nativeMeter,persistedMode:true,fullUploads:audit.full.length,gpuWarnings,errors},null,2));
+    console.log(JSON.stringify({result:'PASS',startedBeforeFull,autoMeter,nativeMeter,persistedMode:true,fullUploads:firstAudit.full.length,gpuWarnings,errors},null,2));
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
