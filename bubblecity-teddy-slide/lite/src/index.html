@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<!-- Course geometry baked from the locally analyzed Lost Marbles StageBuilder and CourseView by Meticulai. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fcf2db">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'">
+  <link rel="icon" href="./icon.png">
+  <title>泡泡星港 · 轻量单人版</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="preload" as="image" href="./loading-scene.webp">
+  <script src="./loading.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main id="world" aria-label="泡泡星港五关滑梯赛道"></main>
+  <header>
+    <div class="logo glass"><img src="./logo.png" width="40" height="40" alt=""><div><small>BUBBLEPORT · LITE</small><h1>泡泡星港</h1></div></div>
+    <nav class="glass"><button id="reset" type="button">↻ 重来</button><button id="open-settings" type="button" aria-haspopup="dialog">设置</button></nav>
+  </header>
+  <aside id="progress" class="glass"><div><strong id="section">起点</strong><output id="percent">0%</output></div><progress max="100" value="0" aria-label="赛道进度"></progress></aside>
+  <section id="launch"><div class="character-summary glass"><img src="./teddy.jpg" width="44" height="44" alt=""><span>单人闯关<strong id="character-name">缝线小熊</strong></span></div><p id="result" aria-live="polite"></p><button id="go" disabled class="glass mint-action">正在准备滑梯…</button></section>
+  <footer><div class="keys glass"></div></footer>
+  <dialog id="appearance" aria-labelledby="settings-title"><div class="appearance-title"><h2 id="settings-title">画面设置</h2><button type="button" data-close aria-label="关闭设置">×</button></div><div data-rendering></div><div data-lens></div><button type="button" data-reset>恢复默认</button></dialog>
+  <section id="game-loading" aria-live="polite"><div><p>正在载入泡泡星港…</p><div class="loading-status"><span>载入进度</span><output id="loading-percent" aria-live="off">0%</output></div><progress id="loading-progress" max="100" value="0" aria-label="游戏载入进度"></progress><button type="button" data-reload hidden>重新加载</button></div></section>
+</body>
+</html>

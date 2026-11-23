@@ -1,0 +1,18 @@
+{
+  "name": "bubbleport-lite-build",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check-package.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "acorn": "8.19.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.3",
+    "sharp": "0.35.5"
+  }
+}

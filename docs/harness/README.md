@@ -7,6 +7,7 @@
 | 功能 | 用户场景 | 补充检查 | 状态 |
 |---|---|---|---|
 | 正式游戏清晰度 | [高清补载与画面偏好](auto/visual_quality/clarity_auto.md) | [GPU 上传与分辨率策略](auto/visual_quality/unit/rendering_pipeline_auto.md) | 自动化覆盖；实际显示设备的主观确认待完成 |
+| 泡泡星港轻量单人版 | [桌面与手机基本操作](auto/bubbleport_lite/basic_play_auto.md) | [体积、资源与无技能模拟](auto/bubbleport_lite/unit/package_auto.md) | 自动化覆盖；小红书容器尚未实机验收 |
 
 - [脚本入口](tools/README.md)
 - [待确认的问题](known_issues/README.md)
