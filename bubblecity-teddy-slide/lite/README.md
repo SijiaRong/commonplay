@@ -28,6 +28,8 @@ python3 -m http.server 8895 --bind 127.0.0.1 --directory out
 
 单人模拟在页面中以原来的 60 Hz 步进运行，停止使用 Worker/服务器连接。参考[小红书官方小工具容器规范](https://fe-video-qc.xhscdn.com/fe-platform-file/104101b8323q4m0uaga06277180ac7t8006ptl0e12ek1g)：外置脚本、本地资源、自包含；CSP 禁止连接、Worker 和动态执行代码。浏览器测试会主动禁用 fetch/XHR/WebSocket/Worker/WASM。尚未在小红书实际容器中验收，不把浏览器结果当作平台审核结果。
 
+手机启动由小加载器先显示进度，再并行载入约 0.92MB 的程序与分开的角色、环境、材质脚本。下载完成的资源立即计入进度，失败时显示原因并可重试，不靠定时器伪造百分比。采用 ES2020 与 Safari/iOS 15 的语法目标，并对内置方法、对话框做兼容处理；文件 URL 带内容哈希版本参数。见[手机启动回归](../../docs/harness/auto/bubbleport_lite/startup_auto.md)。
+
 ## 测试与部署
 
 真实用户流程见[轻量版验收](../../docs/harness/auto/bubbleport_lite/basic_play_auto.md)，包、模型和模拟的补充检查见[发布包检查](../../docs/harness/auto/bubbleport_lite/unit/package_auto.md)。
@@ -46,6 +48,7 @@ python3 deploy.py
 | `build.mjs` | 读取部署基线、压缩并打包资源、生成报告 |
 | `transforms.mjs` | 对固定基线移除联机、编辑与技能代码 |
 | `src/main.js` | 轻量版单人入口 |
+| `src/bootstrap.js` | 提前显示启动进度、资源分段加载、兼容与失败恢复 |
 | `src/assets.js` / `src/model-loader.js` | 包内资源与纯 JS 解压、GLB 解析 |
 | `src/local-authority.js` | 页面内的单人模拟适配 |
 | `src/settings.js` / `src/index.html` | 保留的界面与画面设置 |

@@ -32,23 +32,25 @@ assert(report.files.every(f => /\.(?:html|js|css|json|png|jpg|webp)$/.test(f.nam
 assert.equal(sha(await fs.readFile(path.join(out,'loading-scene.webp'))), sha(source('loading-scene.webp')));
 
 // Inspect the actual published JS, not the builder's in-memory resource list.
-const js = await fs.readFile(path.join(out,'app.js'),'utf8');
-const scenery = await fs.readFile(path.join(out,'scenery.js'),'utf8');
-const stack = [parse(js, {ecmaVersion:'latest', sourceType:'script'}),parse(scenery, {ecmaVersion:'latest', sourceType:'script'})];
-const packed=[];
+const jsFiles = report.files.filter(f=>f.name.endsWith('.js'));
+const stack = [];
+for (const file of jsFiles) stack.push(parse(await fs.readFile(path.join(out,file.name),'utf8'),{ecmaVersion:2020,sourceType:'script'}));
+const expectedAssets = new Set(report.assets.map(a=>a.name));
+const properties=[];
 while (stack.length) {
   const n = stack.pop();
-  if (n.type === 'ObjectExpression' && ((n.properties.some(p => (p.key?.name || p.key?.value) === 'teddy') &&
-      n.properties.some(p => (p.key?.name || p.key?.value) === 'runway')) ||
-      n.properties.length===13 && n.properties.every(p=>String(p.key?.name || p.key?.value).startsWith('park/')))) { packed.push(n); continue; }
+  if (n.type === 'ObjectExpression') for(const property of n.properties) {
+    if (expectedAssets.has(property.key?.name || property.key?.value) && property.value?.type==='ObjectExpression' &&
+        property.value.properties.some(p=>(p.key?.name||p.key?.value)==='data')) properties.push(property);
+  }
   for (const value of Object.values(n)) {
     if (Array.isArray(value)) {
       for (const v of value) if (v?.type) stack.push(v);
     } else if (value?.type) stack.push(value);
   }
 }
-assert.equal(packed.length,2,'bundle must contain the character and scenery assets');
-const entries = Object.fromEntries(packed.flatMap(n=>n.properties).map(p => [p.key.name || p.key.value,
+assert.equal(properties.length,35,'all startup and scenery assets must be in the published scripts');
+const entries = Object.fromEntries(properties.map(p => [p.key.name || p.key.value,
   Object.fromEntries(p.value.properties.map(v => [v.key.name || v.key.value, v.value.value]))]));
 assert.equal(Object.keys(entries).length, 35);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -110,6 +112,6 @@ with zipfile.ZipFile(sys.argv[2]) as z:
   assert '/' not in n and '..' not in n
   assert z.read(n)==open(os.path.join(sys.argv[1],n),'rb').read()
 `,out,path.join(HERE,'artifacts/bubbleport-lite.zip')]);
-console.log(JSON.stringify({result:'PASS',totalBytes:report.totalBytes,zipBytes:report.zipBytes,checkedModels,
+console.log(JSON.stringify({result:'PASS',totalBytes:report.totalBytes,zipBytes:report.zipBytes,checkedModels,es2020Syntax:true,
   meshTopologyPreserved:true,deployedAnimationsPreserved:true,fiveOriginalCourses:true,
   singlePlayer:true,noPerksInFiveStages:true,noDoubleJump:true,zipMatchesPublishedFiles:true},null,2));

@@ -10,8 +10,7 @@
   <title>泡泡星港 · 轻量单人版</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="preload" as="image" href="./loading-scene.webp">
-  <script src="./loading.js" defer></script>
-  <script src="./app.js" defer></script>
+  <script src="./loading.js?v=__LOADER_VERSION__" defer></script>
 </head>
 <body>
   <main id="world" aria-label="泡泡星港五关滑梯赛道"></main>
@@ -23,6 +22,6 @@
   <section id="launch"><div class="character-summary glass"><img src="./teddy.jpg" width="44" height="44" alt=""><span>单人闯关<strong id="character-name">缝线小熊</strong></span></div><p id="result" aria-live="polite"></p><button id="go" disabled class="glass mint-action">正在准备滑梯…</button></section>
   <footer><div class="keys glass"></div></footer>
   <dialog id="appearance" aria-labelledby="settings-title"><div class="appearance-title"><h2 id="settings-title">画面设置</h2><button type="button" data-close aria-label="关闭设置">×</button></div><div data-rendering></div><div data-lens></div><button type="button" data-reset>恢复默认</button></dialog>
-  <section id="game-loading" aria-live="polite"><div><p>正在载入泡泡星港…</p><div class="loading-status"><span>载入进度</span><output id="loading-percent" aria-live="off">0%</output></div><progress id="loading-progress" max="100" value="0" aria-label="游戏载入进度"></progress><button type="button" data-reload hidden>重新加载</button></div></section>
+  <section id="game-loading" aria-live="polite"><div><p>正在载入泡泡星港…</p><small id="loading-detail">首次打开正在准备游戏，请保持页面打开。</small><div class="loading-status"><span>载入进度</span><output id="loading-percent" aria-live="off">0%</output></div><progress id="loading-progress" max="100" value="0" aria-label="游戏载入进度"></progress><button type="button" data-reload hidden>重新加载</button><noscript>浏览器未启用 JavaScript，请在 Safari 或 Chrome 中打开。</noscript></div></section>
 </body>
 </html>

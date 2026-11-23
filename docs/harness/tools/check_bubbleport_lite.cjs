@@ -5,8 +5,8 @@ const base=process.env.DEMO_URL||'http://127.0.0.1:8895/';
 function instrument(){
   window.__liteAudit={state:null,calls:[],phases:[],progress:[]};
   const a=window.__liteAudit;
-  document.addEventListener('bubbleport-state',e=>{a.state=e.detail;if(a.phases.at(-1)!==e.detail.phase)a.phases.push(e.detail.phase)});
-  new MutationObserver(()=>{const p=document.querySelector('#loading-percent')?.value;if(p&&a.progress.at(-1)!==p)a.progress.push(p)}).observe(document,{subtree:true,childList:true,characterData:true});
+  document.addEventListener('bubbleport-state',e=>{a.state=e.detail;if(a.phases[a.phases.length-1]!==e.detail.phase)a.phases.push(e.detail.phase)});
+  new MutationObserver(()=>{const p=document.querySelector('#loading-percent')?.value;if(p&&a.progress[a.progress.length-1]!==p)a.progress.push(p)}).observe(document,{subtree:true,childList:true,characterData:true});
   for(const name of ['fetch','XMLHttpRequest','WebSocket','Worker','SharedWorker','EventSource']){
     window[name]=function(){a.calls.push(name);throw Error('Forbidden API: '+name)};
   }
@@ -25,7 +25,7 @@ function instrument(){
     page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
     const url=new URL(base);url.searchParams.set('audit','1');url.searchParams.set('fps','1');
     const start=Date.now();await page.goto(url.href,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>!document.querySelector('#game-loading')||!document.querySelector('[data-reload]').hidden);
+    await page.waitForFunction(()=>!document.querySelector('#game-loading')||document.querySelector('#game-loading p')?.textContent.includes('未能启动'));
     assert.equal(await page.locator('#game-loading').count(),0,'usable frame must replace loading screen');
     assert.equal(await page.locator('header nav button').count(),2);
     assert.equal(await page.locator('a,#party-help,#character-picker,#starter-reveal,[data-key="KeyE"],[data-key="KeyR"]').count(),0);

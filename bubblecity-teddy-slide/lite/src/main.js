@@ -11,6 +11,9 @@ import {installSettings, settingsOpen} from './settings.js';
 async function main() {
   const progress = window.gameLoading;
   progress.set('engine', 1);
+  // Give Safari a chance to paint the completed download before GPU/GLB work.
+  await new Promise(requestAnimationFrame);
+  await new Promise(requestAnimationFrame);
   const canvas = document.createElement('canvas');
   document.querySelector('#world').append(canvas);
   const {film, quality, lite} = createSlideFilm(canvas);
@@ -44,10 +47,5 @@ async function main() {
   document.querySelector('#game-loading').remove();
 }
 
-document.querySelector('[data-reload]').onclick = () => location.reload();
-main().catch(error => {
-  console.error(error);
-  const loading = document.querySelector('#game-loading');
-  loading.querySelector('p').textContent = '游戏加载失败，请重新加载。';
-  loading.querySelector('[data-reload]').hidden = false;
-});
+// The tiny bootstrap owns errors and invokes this only after local assets load.
+globalThis.bubbleportStart = main;

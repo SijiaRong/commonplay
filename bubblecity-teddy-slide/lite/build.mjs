@@ -17,6 +17,7 @@ export const ROOT = path.resolve(HERE, '../..');
 export const BASE = path.join(ROOT, 'bubblecity-teddy-slide/dist');
 export const SOURCE_COMMIT = 'cbebc9fa9e7507947bc0bdccc9c6dd2d84d27874';
 export const LIMIT = 10_000_000;
+const BROWSER_TARGET = ['es2020', 'chrome80', 'safari15', 'ios15'];
 const OUT = path.join(HERE, 'out'), CACHE = path.join(HERE, '.cache'), ARTIFACTS = path.join(HERE, 'artifacts');
 const sha = data => createHash('sha256').update(data).digest('hex');
 const pinned = new Map(), inputs = new Map();
@@ -155,24 +156,43 @@ export async function buildLite() {
   await packImage('surface/metal-brush', 'slide/surfaces/metal-brush-microstructure.png', 256, true);
   const immediate = Object.fromEntries(Object.entries(assets).filter(([key]) => !key.startsWith('park/')));
   const scenery = Object.fromEntries(Object.entries(assets).filter(([key]) => key.startsWith('park/')));
-  await fs.writeFile(path.join(OUT,'scenery.js'), (await minify('globalThis.__bubbleportLiteScenery='+JSON.stringify(scenery)+';', {minify:true,target:'es2022'})).code);
+  const sceneryCode = (await minify('globalThis.__bubbleportLiteScenery='+JSON.stringify(scenery)+';', {minify:true,target:BROWSER_TARGET})).code;
+  await fs.writeFile(path.join(OUT,'scenery.js'), sceneryCode);
+  const dataFiles = [];
+  for (const [name,label,test] of [
+    ['models.js','角色资源',key=>key==='teddy'||key==='runway'],
+    ['room.js','环境资源',key=>key.startsWith('room/')],
+    ['surfaces.js','材质资源',key=>key.startsWith('surface/')]
+  ]) {
+    const entries = Object.fromEntries(Object.entries(immediate).filter(([key])=>test(key)));
+    const code = (await minify('Object.assign(globalThis.__bubbleportLiteAssets||(globalThis.__bubbleportLiteAssets={}),'+JSON.stringify(entries)+');', {minify:true,target:BROWSER_TARGET})).code;
+    await fs.writeFile(path.join(OUT,name),code);
+    dataFiles.push({url:'./'+name+'?v='+sha(code).slice(0,12),bytes:Buffer.byteLength(code),label});
+  }
   const result = await build({entryPoints: [path.join(HERE,'src/main.js')], bundle: true, minify: true,
-    treeShaking: true, format: 'iife', target: ['es2022'], legalComments: 'inline',
-    plugins: [sourcePlugin(immediate)], write: false, metafile: true, logLevel: 'warning'});
+    treeShaking: true, format: 'iife', target: BROWSER_TARGET, legalComments: 'inline',
+    define:{__LITE_SCENERY_URL__:JSON.stringify('./scenery.js?v='+sha(sceneryCode).slice(0,12))},
+    plugins: [sourcePlugin()], write: false, metafile: true, logLevel: 'warning'});
   await fs.writeFile(path.join(OUT, 'app.js'), result.outputFiles[0].contents);
   await fs.writeFile(path.join(CACHE, 'metafile.json'), JSON.stringify(result.metafile));
   const css = ['slide/slide.css','game-glass.css','solo/solo.css','slide/settings.css','slide/mobile-controls.css','loading.css']
-    .map(name => source(name).toString()).join('\n') + '\n.character-summary{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:28px;width:fit-content}.character-summary img{border-radius:50%}.character-summary span{display:grid;font-size:11px}.character-summary strong{font-size:15px}';
+    .map(name => source(name).toString()).join('\n') + '\n.character-summary{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:28px;width:fit-content}.character-summary img{border-radius:50%}.character-summary span{display:grid;font-size:11px}.character-summary strong{font-size:15px}#appearance:not([open]){display:none}#loading-detail{display:block;max-width:520px;font-size:14px;line-height:1.6;margin-top:8px}#game-loading [data-reload]{margin-top:14px;padding:9px 18px;border:1px solid #9bdec5;border-radius:12px;background:#d5faeb;color:#153e31;font:600 16px/1.4 system-ui;cursor:pointer}';
   await fs.writeFile(path.join(OUT, 'style.css'), (await minify(css, {loader: 'css', minify: true})).code);
-  await fs.copyFile(path.join(HERE,'src/index.html'), path.join(OUT,'index.html'));
-  await fs.writeFile(path.join(OUT, 'loading.js'), (await minify(source('loading-progress.js').toString(), {minify: true})).code);
+  const loader = (await minify(await fs.readFile(path.join(HERE,'src/bootstrap.js'),'utf8'),{
+    minify:true,target:BROWSER_TARGET,
+    define:{__LITE_APP_URL__:JSON.stringify('./app.js?v='+sha(result.outputFiles[0].contents).slice(0,12)),__LITE_DATA_FILES__:JSON.stringify(dataFiles)}
+  })).code;
+  await fs.writeFile(path.join(OUT,'loading.js'),loader);
+  const html = (await fs.readFile(path.join(HERE,'src/index.html'),'utf8')).replace('__LOADER_VERSION__',sha(loader).slice(0,12));
+  await fs.writeFile(path.join(OUT,'index.html'),html);
   for (const [to, from] of [['logo.png','bubble-city-logo-small.png'],['icon.png','bubble-city-icon.png'],['teddy.jpg','characters/teddy.jpg'],['loading-scene.webp','loading-scene.webp']]) {
     await fs.writeFile(path.join(OUT, to), source(from));
   }
   const provenance = {sourceURL: 'https://actionl.ink/bubbleport/', sourceCommit: SOURCE_COMMIT,
     stageNames: ['玩具门廊','蜡笔峡谷','枕头山口','地毯回旋','玩具箱决赛'],
     variant: 'single-player-lite', controls: ['steer','accelerate','jump'], multiplayer: false, materialEditor: false, perks: false,
-    compression, deferredScenery: true, embeddedModels: assetReport.filter(a => a.name === 'teddy' || a.name === 'runway' || a.name.startsWith('park/')).length};
+    compression, browserTarget:BROWSER_TARGET, startupChunks:dataFiles.map(f=>f.url.split('?')[0]),
+    deferredScenery: true, embeddedModels: assetReport.filter(a => a.name === 'teddy' || a.name === 'runway' || a.name.startsWith('park/')).length};
   const liteInputs = {};
   for (const file of ['build.mjs','transforms.mjs','package.json','package-lock.json',...(await fs.readdir(path.join(HERE,'src'))).sort().map(n=>'src/'+n)]) {
     liteInputs[file] = sha(await fs.readFile(path.join(HERE,file)));
