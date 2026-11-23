@@ -2,7 +2,12 @@
   // This file must run before any engine or model code, including parse errors.
   const panel = document.querySelector('#game-loading');
   const message = panel.querySelector('p');
-  const detail = document.querySelector('#loading-detail');
+  let detail = document.querySelector('#loading-detail');
+  // Older cached markup has no status line. It must still accept this loader.
+  if (!detail) {
+    detail = document.createElement('small'); detail.id = 'loading-detail';
+    message.insertAdjacentElement('afterend', detail);
+  }
   const bar = document.querySelector('#loading-progress');
   const output = document.querySelector('#loading-percent');
   const retry = panel.querySelector('[data-reload]');

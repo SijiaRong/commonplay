@@ -41,6 +41,14 @@ async function ready(page){
       results.push({engine:name,readyMs,legacyBuiltins:true,dialogFallback:true,touchStartJump:true,errors});
       await context.close();
       if(name==='chromium'){
+        const cached=await pageFor(browser);
+        await cached.page.route('**/*',async route=>{
+          if(!route.request().isNavigationRequest())return route.continue();
+          const response=await route.fetch();
+          await route.fulfill({response,body:(await response.text()).replace(/<small id="loading-detail">[^<]*<\/small>/,'')});
+        });
+        await ready(cached.page);await cached.context.close();
+        results.push({cachedMarkupCompatible:true});
         const slow=await pageFor(browser);let release;
         const held=new Promise(resolve=>{release=resolve});
         await slow.page.route('**/app.js*',async route=>{await held;await route.continue()});
