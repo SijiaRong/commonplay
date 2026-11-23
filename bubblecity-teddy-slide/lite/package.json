@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "check": "node check-package.mjs"
+    "check": "node check-package.mjs",
+    "check:movement": "node check-movement.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.5.1",

@@ -2,7 +2,9 @@
 
 以 `https://actionl.ink/bubbleport/` 的实际部署版本 `cbebc9f` 为基线。构建器直接读取该 Git 提交的资源，避免误用仓库里的其他原型。发布前核对测试服源文件和素材的 SHA-256。
 
-保留原版五关、赛道生成、碰撞、关卡机关、小熊的九组动作、毛绒材质和工作室背景。输入只保留转向、加速、普通跳跃；落下后自动返回检查点。提供重来、画面清晰度和景深设置。未包含多人房间、联机、材质编辑、选角、自由练习、经典滑梯入口、背景音乐、随机技能或加成、二段跳。
+保留原版五关、赛道生成、碰撞、关卡机关、小熊的九组动作、毛绒材质和工作室背景。输入只保留转向、前进、后退、普通跳跃；落下后自动返回检查点。提供重来、画面清晰度和景深设置。未包含多人房间、联机、材质编辑、选角、自由练习、经典滑梯入口、背景音乐、随机技能或加成、二段跳。
+
+手机摇杆向下、键盘 S / ↓ 和手柄摇杆向后均可刹车后退。滑梯入口用小范围碰撞面探测维持贴地，跳跃与真实腾空不吸回地面；标记滑梯按沿赛道的下坡方向触发，避免侧倾干扰。向后输入会取消滑梯自动驱动。坐下 / 起身动作分别在 0.28 / 0.32 秒内完整播放。
 
 ## 构建与体积
 
@@ -13,6 +15,7 @@ cd bubblecity-teddy-slide/lite
 npm ci
 npm run build
 npm run check
+npm run check:movement
 python3 -m http.server 8895 --bind 127.0.0.1 --directory out
 ```
 
@@ -32,10 +35,11 @@ python3 -m http.server 8895 --bind 127.0.0.1 --directory out
 
 ## 测试与部署
 
-真实用户流程见[轻量版验收](../../docs/harness/auto/bubbleport_lite/basic_play_auto.md)，包、模型和模拟的补充检查见[发布包检查](../../docs/harness/auto/bubbleport_lite/unit/package_auto.md)。
+真实用户流程见[轻量版验收](../../docs/harness/auto/bubbleport_lite/basic_play_auto.md)和[手机后退与滑梯动作](../../docs/harness/auto/bubbleport_lite/movement_auto.md)，包、模型和模拟的补充检查见[发布包检查](../../docs/harness/auto/bubbleport_lite/unit/package_auto.md)及[滑梯物理检查](../../docs/harness/auto/bubbleport_lite/unit/movement_auto.md)。
 
 ```sh
 PLAYWRIGHT_MODULE=<playwright模块路径> node ../../docs/harness/tools/check_bubbleport_lite.cjs
+PLAYWRIGHT_MODULE=<playwright模块路径> node ../../docs/harness/tools/check_bubbleport_lite_movement.cjs
 python3 deploy.py
 ```
 
@@ -51,6 +55,8 @@ python3 deploy.py
 | `src/bootstrap.js` | 提前显示启动进度、资源分段加载、兼容与失败恢复 |
 | `src/assets.js` / `src/model-loader.js` | 包内资源与纯 JS 解压、GLB 解析 |
 | `src/local-authority.js` | 页面内的单人模拟适配 |
+| `src/slide-handling.js` | 轻量版滑梯入口贴地、方向判定及后退处理 |
 | `src/settings.js` / `src/index.html` | 保留的界面与画面设置 |
 | `check-package.mjs` | 发布包、15 个模型及五关无技能模拟检查 |
+| `check-movement.mjs` | 三类滑梯、多速度、后退、跳跃及侧倾边界检查 |
 | `deploy.py` | 独立地址部署与原站保护 |

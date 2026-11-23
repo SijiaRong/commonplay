@@ -60,7 +60,7 @@ export function sourcePlugin(encoded = {}, applyTransforms = true) {
       });
       b.onLoad({filter: /.*/, namespace: 'packed'}, () => ({contents: 'export default ' + JSON.stringify(encoded), loader: 'js'}));
       b.onLoad({filter: /.*/, namespace: 'original'}, args => ({contents: source('vendor/GLTFLoader.js').toString(), loader: 'js', resolveDir: path.dirname(args.path)}));
-      b.onResolve({filter: /^(three(?:\/addons\/.*)?|.*[?].*|.*(?:GLTFLoader|transport|settings|progressive-assets)\.js)$/}, args => {
+      b.onResolve({filter: /^(three(?:\/addons\/.*)?|.*[?].*|.*(?:GLTFLoader|transport|settings|progressive-assets|slide-handling)\.js)$/}, args => {
         let p = args.path.split('?')[0];
         if (p === 'three') return {path: path.join(BASE, 'slide/film/three.module.js')};
         if (p.startsWith('three/addons/')) return {path: path.join(BASE, 'slide/film/addons', p.slice(13))};
@@ -68,6 +68,7 @@ export function sourcePlugin(encoded = {}, applyTransforms = true) {
         const redirects = {
           'vendor/GLTFLoader.js': 'src/model-loader.js',
           'solo/transport.js': 'src/local-authority.js',
+          'solo/slide-handling.js': 'src/slide-handling.js',
           'slide/settings.js': 'src/settings.js',
           'slide/progressive-assets.js': 'src/model-loader.js'
         };
@@ -190,7 +191,7 @@ export async function buildLite() {
   }
   const provenance = {sourceURL: 'https://actionl.ink/bubbleport/', sourceCommit: SOURCE_COMMIT,
     stageNames: ['玩具门廊','蜡笔峡谷','枕头山口','地毯回旋','玩具箱决赛'],
-    variant: 'single-player-lite', controls: ['steer','accelerate','jump'], multiplayer: false, materialEditor: false, perks: false,
+    variant: 'single-player-lite', controls: ['steer','accelerate','reverse','jump'], multiplayer: false, materialEditor: false, perks: false,
     compression, browserTarget:BROWSER_TARGET, startupChunks:dataFiles.map(f=>f.url.split('?')[0]),
     deferredScenery: true, embeddedModels: assetReport.filter(a => a.name === 'teddy' || a.name === 'runway' || a.name.startsWith('park/')).length};
   const liteInputs = {};

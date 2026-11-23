@@ -32,18 +32,17 @@ export function transform(relative, input) {
   if (relative === 'solo/play.js') {
     s = s.replace(/^import .*from '(?:\.\.\/slide\/lost-pack|\.\/material-edits)\.js';\n/gm, '');
     s = cut(s, 'const cards={', 'const canMove=');
-    s = replace(s, ",ArrowDown:'KeyS',ShiftLeft:'KeyE',ShiftRight:'KeyE'", '');
+    s = replace(s, ",ShiftLeft:'KeyE',ShiftRight:'KeyE'", '');
     s = replace(s, "  const style=document.createElement('link');style.rel='stylesheet';style.href='./solo/solo.css?v=start5';document.head.append(style);\n", '');
     s = cut(s, '  const editorLink=', '  const courseID=');
     s = cut(s, '  const change=', "  $('.keys').innerHTML=");
+    s = replace(s, '  const seed=courseSeed(new URLSearchParams(location.search));', "  const seed=courseSeed(new URLSearchParams(location.search));\n  const audit=new URLSearchParams(location.search).has('audit');");
     s = replace(s, "  $('.keys').innerHTML=" + s.split("  $('.keys').innerHTML=")[1].split('\n')[0],
-      "  $('.keys').innerHTML='<span><kbd>A</kbd><kbd>D</kbd> 转向</span><span><kbd>W</kbd> 加速</span><span><kbd>空格</kbd> 跳跃</span><span id=\"view-hint\">拖动或点击场景控制视角</span>';" );
+      "  $('.keys').innerHTML='<span><kbd>A</kbd><kbd>D</kbd> 转向</span><span><kbd>W</kbd><kbd>S</kbd> 前进 / 后退</span><span><kbd>空格</kbd> 跳跃</span><span id=\"view-hint\">拖动或点击场景控制视角</span>';" );
     s = replace(s, "[['KeyR','复位'], ['KeyE','技能'], ['Space','跳跃']]", "[['Space','跳跃']]");
     s = cut(s, '  const reveal=', '  const runwayUrl=');
     s = replace(s, "  const runwayUrl=new URL('./models/quilted-runway-startup.glb',import.meta.url);", "  document.body.append(countdown);\n  const runwayUrl={href:'runway'};");
     s = cut(s, '  const needsWood=', '  let worker,course,state,previous');
-    s = replace(s, "const f=clamp(Number(held.has('KeyW'))-Number(held.has('KeyS'))-mobile.move.y-(gamepad?.y||0),-1,1);",
-      "const f=clamp(Number(held.has('KeyW'))-Math.min(0,mobile.move.y)-Math.min(0,gamepad?.y||0),0,1);");
     s = replace(s, "const btn=Number(held.has('Space')||!!gamepad?.jump)+2*Number(held.has('KeyE')||!!gamepad?.skill)+4*Number(held.has('KeyR')||!!gamepad?.reset);",
       "const btn=Number(held.has('Space')||!!gamepad?.jump);");
     s = replace(s, '    reveal.hidden=countdown.hidden=true;', '    countdown.hidden=true;');
@@ -53,8 +52,10 @@ export function transform(relative, input) {
     s = replace(s, '        restoreEdits=applyGameEdits(course,edits,presetSources(course,runway,wood));\n', '');
     s = replace(s, "        editorLink.href='./editor/?seed='+seed+'&stage='+(m.stage.index+1);\n", '');
     s = cut(s, '    reveal.hidden=!state.awarded;', '    if(ph!==lastPhase)');
-    s = replace(s, "new Set(['KeyW','KeyA','KeyS','KeyD','KeyE','KeyR','Space'])", "new Set(['KeyW','KeyA','KeyD','Space'])");
-    s = replace(s, '    const ph=state.phase,atStart=', "    if(new URLSearchParams(location.search).has('audit')) document.dispatchEvent(new CustomEvent('bubbleport-state',{detail:{...state}}));\n    const ph=state.phase,atStart=");
+    s = replace(s, "new Set(['KeyW','KeyA','KeyS','KeyD','KeyE','KeyR','Space'])", "new Set(['KeyW','KeyA','KeyS','KeyD','Space'])");
+    s = replace(s, '    const ph=state.phase,atStart=', "    if(audit) document.dispatchEvent(new CustomEvent('bubbleport-state',{detail:{...state}}));\n    const ph=state.phase,atStart=");
+    s = replace(s, '        scene.add(course.group);', "        scene.add(course.group);\n        if(audit) document.dispatchEvent(new CustomEvent('bubbleport-course',{detail:{stage:m.stage.index,pieces:m.stage.pieces.map(({name,s0,s1})=>({name,s0,s1})),path:Object.fromEntries(['s','x','y','z','tx','tz'].map(key=>[key,Array.from(m.stage.path[key])]))}}));");
+    s = replace(s, '    rider.animate(dt,side,speed);', "    rider.animate(dt,side,speed);\n    if(audit) document.dispatchEvent(new CustomEvent('bubbleport-pose',{detail:{action,seat:motion.seat,s:a.s,stage:a.stage,heading:yaw+view.yaw+mobile.yaw}}));");
   }
   if (relative === 'solo/backend.js') {
     s = s.replace(/^import .*from '\.\/shared\/(cards|rng)\.js';\n/gm, '');
@@ -127,6 +128,12 @@ export function transform(relative, input) {
   }
   if (relative === 'slide/preferences.js') {
     s = replace(s, "const key = 'bubblecity-appearance-v1';", "const key = 'bubbleport-lite-appearance-v1';");
+  }
+  if (relative === 'slide/rider.js') {
+    // Play the complete authored transitions at a responsive speed; keep the
+    // pose state machine and animation mixer on the same effective duration.
+    s = replace(s, "  let action=null;", "  actions.SitDown.timeScale=actions.SitDown.getClip().duration/.28;\n  actions.StandUp.timeScale=actions.StandUp.getClip().duration/.32;\n  let action=null;");
+    s = replace(s, "duration:name=>actions[name].getClip().duration,", "duration:name=>actions[name].getClip().duration/actions[name].timeScale,");
   }
   if (relative === 'slide/render-settings.js' || relative === 'slide/lens-settings.js') {
     s = s.replace('commonplay-rendering-v1', 'bubbleport-lite-rendering-v1').replace('commonplay-lens-v1', 'bubbleport-lite-lens-v1');

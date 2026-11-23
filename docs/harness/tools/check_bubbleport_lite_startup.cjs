@@ -34,11 +34,16 @@ async function ready(page){
       await page.locator('#appearance [data-close]').tap();
       await page.locator('#go').tap();
       await page.waitForFunction(()=>window.__startupState?.phase==='race'&&window.__startupState.grounded);
+      const z=await page.evaluate(()=>window.__startupState.z);
+      await page.keyboard.down('KeyW');await page.waitForTimeout(1100);await page.keyboard.up('KeyW');
+      const ahead=await page.evaluate(()=>window.__startupState.z);assert(ahead>z+3);
+      await page.keyboard.down('KeyS');await page.waitForTimeout(1000);await page.keyboard.up('KeyS');
+      assert((await page.evaluate(()=>window.__startupState.z))<ahead-2,'reverse must work in '+name);
       await page.locator('.mobile-actions [data-key="Space"]').tap();
       await page.waitForTimeout(100);assert((await page.evaluate(()=>window.__startupState.vy))>1);
       assert.deepEqual(errors,[]);
       await page.screenshot({path:'/tmp/bubbleport-lite-startup-'+name+'.png'});
-      results.push({engine:name,readyMs,legacyBuiltins:true,dialogFallback:true,touchStartJump:true,errors});
+      results.push({engine:name,readyMs,legacyBuiltins:true,dialogFallback:true,forwardReverse:true,touchStartJump:true,errors});
       await context.close();
       if(name==='chromium'){
         const cached=await pageFor(browser);

@@ -51,6 +51,8 @@ function instrument(){
     const moved=await p.evaluate(()=>window.__liteAudit.state);
     assert(Math.hypot(moved.x-before.x,moved.z-before.z)>2,'W must accelerate');
     assert(Math.abs(moved.x-before.x)>.2,'D must steer');
+    await p.keyboard.down('KeyS');await p.waitForTimeout(1000);await p.keyboard.up('KeyS');
+    assert((await p.evaluate(()=>window.__liteAudit.state.z))<moved.z-2,'S must brake and reverse');
     await p.waitForFunction(()=>window.__liteAudit.state.grounded);
     await p.keyboard.down('Space');await p.waitForTimeout(120);await p.keyboard.up('Space');
     assert((await p.evaluate(()=>window.__liteAudit.state.vy))>1,'jump must launch the rider');
@@ -77,6 +79,11 @@ function instrument(){
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     const after=await phone.evaluate(()=>window.__liteAudit.state);
     assert(Math.hypot(after.x-initial.x,after.z-initial.z)>2,'touch stick must move the rider');
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:85,y:580,id:2}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:85,y:660,id:2}]});
+    await phone.waitForTimeout(1000);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert((await phone.evaluate(()=>window.__liteAudit.state.z))<after.z-2,'pulling the touch stick down must brake and reverse');
     await phone.locator('.mobile-actions [data-key="Space"]').tap();
     await phone.waitForTimeout(120);assert((await phone.evaluate(()=>window.__liteAudit.state.vy))>1,'touch jump must work');
     await phone.screenshot({path:'/tmp/bubbleport-lite-mobile.png'});
@@ -86,7 +93,7 @@ function instrument(){
     assert(network.every(u=>new URL(u).origin===origin&&new URL(u).pathname.startsWith(new URL(base).pathname)),'all resources must come from this independent package');
     assert.deepEqual(errors,[]);assert.deepEqual(gpuWarnings,[]);
     console.log(JSON.stringify({result:'PASS',desktopReadyMs:desktop.readyMs,mobileReadyMs:mobile.readyMs,
-      desktopAccelerationSteeringJump:true,mobileStickJump:true,offlinePlayAndRestart:true,
+      desktopAccelerationSteeringReverseJump:true,mobileStickReverseJump:true,offlinePlayAndRestart:true,
       removedMultiplayerEditorAndSkills:true,noFetchWorkerWebSocketWASM:true,gpuWarnings,errors},null,2));
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
