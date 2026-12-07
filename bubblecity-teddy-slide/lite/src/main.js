@@ -7,6 +7,7 @@ import {getMaterials} from '../../dist/solo/js/render/materials.js';
 import {applyRoom} from '../../dist/slide/preferences.js';
 import {startSolo} from '../../dist/solo/play.js';
 import {installSettings, settingsOpen} from './settings.js';
+import {startLocal} from './local-play.js';
 
 async function main() {
   const progress = window.gameLoading;
@@ -26,6 +27,19 @@ async function main() {
   progress.set('character', 1);
   progress.set('background', 1);
   progress.set('materials', 1);
+  applyRoom(scene, film.sun);
+  installSettings(film);
+  if (new URLSearchParams(location.search).get('mode') === 'local') {
+    await startLocal({film, gltf, quality, lite, loading: progress, blocked: settingsOpen});
+    return ready();
+  }
+  const local = document.querySelector('#local-mode');
+  local.hidden = false;
+  local.onclick = () => {
+    const query = new URLSearchParams(location.search);
+    query.set('mode', 'local');
+    location.assign('?' + query);
+  };
   const rider = createRider(gltf, {scale: 3.1, material: 'teddy-plush'});
   rider.reset();
   const player = new T.Group();
@@ -33,14 +47,17 @@ async function main() {
   scene.add(player);
   const contact = createContactShadow(rider.shadowRadius);
   scene.add(contact);
-  applyRoom(scene, film.sun);
-  installSettings(film);
   await startSolo({
     film, player, quality, lite, held: new Set(), loading: progress,
     framePicker() {},
     rider: () => rider, contact: () => contact,
     blocked: settingsOpen, setMode() {}
   });
+  return ready();
+}
+
+async function ready() {
+  const progress = window.gameLoading;
   await new Promise(requestAnimationFrame);
   progress.finish();
   await new Promise(requestAnimationFrame);

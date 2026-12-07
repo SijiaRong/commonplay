@@ -178,7 +178,8 @@ export async function buildLite() {
   await fs.writeFile(path.join(CACHE, 'metafile.json'), JSON.stringify(result.metafile));
   const css = ['slide/slide.css','game-glass.css','solo/solo.css','slide/settings.css','slide/mobile-controls.css','loading.css']
     .map(name => source(name).toString()).join('\n') + '\n.character-summary{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:28px;width:fit-content}.character-summary img{border-radius:50%}.character-summary span{display:grid;font-size:11px}.character-summary strong{font-size:15px}#appearance:not([open]){display:none}#loading-detail{display:block;max-width:520px;font-size:14px;line-height:1.6;margin-top:8px}#game-loading [data-reload]{margin-top:14px;padding:9px 18px;border:1px solid #9bdec5;border-radius:12px;background:#d5faeb;color:#153e31;font:600 16px/1.4 system-ui;cursor:pointer}';
-  await fs.writeFile(path.join(OUT, 'style.css'), (await minify(css, {loader: 'css', minify: true})).code);
+  const localCss = await fs.readFile(path.join(HERE, 'src/local.css'), 'utf8');
+  await fs.writeFile(path.join(OUT, 'style.css'), (await minify(css + '\n' + localCss, {loader: 'css', minify: true})).code);
   const loader = (await minify(await fs.readFile(path.join(HERE,'src/bootstrap.js'),'utf8'),{
     minify:true,target:BROWSER_TARGET,
     define:{__LITE_APP_URL__:JSON.stringify('./app.js?v='+sha(result.outputFiles[0].contents).slice(0,12)),__LITE_DATA_FILES__:JSON.stringify(dataFiles)}
@@ -191,7 +192,7 @@ export async function buildLite() {
   }
   const provenance = {sourceURL: 'https://actionl.ink/bubbleport/', sourceCommit: SOURCE_COMMIT,
     stageNames: ['玩具门廊','蜡笔峡谷','枕头山口','地毯回旋','玩具箱决赛'],
-    variant: 'single-player-lite', controls: ['steer','accelerate','reverse','jump'], multiplayer: false, materialEditor: false, perks: false,
+    variant: 'single-player-lite', controls: ['steer','accelerate','reverse','jump'], multiplayer: false, localSplitScreen: {maxPlayers: 4, input: 'gamepad'}, materialEditor: false, perks: false,
     compression, browserTarget:BROWSER_TARGET, startupChunks:dataFiles.map(f=>f.url.split('?')[0]),
     deferredScenery: true, embeddedModels: assetReport.filter(a => a.name === 'teddy' || a.name === 'runway' || a.name.startsWith('park/')).length};
   const liteInputs = {};
